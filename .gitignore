@@ -1,0 +1,10 @@
+# Build artifacts
+*.exe
+/pd
+/cmd/pd
+coverage.out
+coverage.html
+coverage.func
+
+# Download leftovers
+*.part

@@ -12,6 +12,25 @@ func TestIsUrl(t *testing.T) {
 	if err != nil {
 		t.Error("http://my.parallel.downloader.com/test is't url")
 	}
+
+	for _, valid := range []string{"https://example.com/a/b?x=1", "http://localhost:8080/file"} {
+		if err := IsUrl(valid); err != nil {
+			t.Errorf("%s should be valid: %v", valid, err)
+		}
+	}
+
+	for _, invalid := range []string{"", "ftp://example.com/a", "xxhttp://example.com/a", "http://", "http:///path"} {
+		if err := IsUrl(invalid); err == nil {
+			t.Errorf("%q should be invalid", invalid)
+		}
+	}
+}
+
+func TestExistsInvalidPath(t *testing.T) {
+	exist, err := IsExists("bad\x00path")
+	if exist || err == nil {
+		t.Fatalf("expected error for invalid path, got exist=%v err=%v", exist, err)
+	}
 }
 
 func TestIsExists(t *testing.T) {

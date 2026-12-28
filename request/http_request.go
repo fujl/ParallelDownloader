@@ -2,11 +2,9 @@ package request
 
 import (
 	"context"
-	"crypto/tls"
 	"net/http"
-	"net/url"
-	"time"
 
+	"parallel.downloader.com/common"
 	"parallel.downloader.com/entity"
 )
 
@@ -17,45 +15,31 @@ const (
 	HTTP_METHOD_POST HttpMethod = "POST"
 )
 
-const (
-	HEADER_RANGE = "Range"
-)
-
-func HttpRequest(ctx *context.Context, d *entity.Downloader, method HttpMethod, rangeStr string) (*http.Response, error) {
-	client := &http.Client{
-		Timeout: time.Second * time.Duration(d.Timeout),
+func HttpRequest(ctx context.Context, d *entity.Downloader, method HttpMethod, rangeStr string) (*http.Response, error) {
+	if ctx == nil {
+		ctx = context.Background()
 	}
 
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-	}
-	if d.Option.ProxyHost != "" {
-		proxyStr, err := url.Parse(d.Option.ProxyHost)
-		if err != nil {
-			return nil, err
-		}
-		transport.Proxy = http.ProxyURL(proxyStr)
-	}
-	if d.ProxyEnv == "on" || d.ProxyEnv == "ON" {
-		transport.Proxy = http.ProxyFromEnvironment
-	}
-	client.Transport = transport
-
-	request, err := http.NewRequest(string(method), d.Target, nil)
+	request, err := http.NewRequestWithContext(ctx, string(method), d.Target, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	if len(d.Headers) > 0 {
-		for k, v := range d.Headers {
-			request.Header.Set(k, v)
-		}
+	for k, v := range d.Headers {
+		request.Header.Set(k, v)
 	}
-
+	if request.Header.Get("Accept-Encoding") == "" {
+		// Keep the byte stream identical to the remote file so that block
+		// offsets from Content-Range stay valid.
+		request.Header.Set("Accept-Encoding", "identity")
+	}
 	if rangeStr != "" {
-		request.Header.Set(HEADER_RANGE, rangeStr)
+		request.Header.Set(common.HeaderRange, rangeStr)
 	}
 
-	request = request.WithContext(*ctx)
-	return nil, nil
+	client, err := d.Client()
+	if err != nil {
+		return nil, err
+	}
+	return client.Do(request)
 }
