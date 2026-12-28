@@ -60,4 +60,29 @@ func TestVerify(t *testing.T) {
 	if err == nil {
 		t.Error("not as expect")
 	}
+
+	dcp.Timeout = 30
+	dcp.Block = 0
+	if err = dcp.Verify(); err == nil {
+		t.Error("block 0 should be invalid")
+	}
+
+	dcp.Block = 100
+	dcp.ProxyEnv = "maybe"
+	if err = dcp.Verify(); err == nil {
+		t.Error("invalid proxyenv should be rejected")
+	}
+
+	dcp.ProxyEnv = "ON"
+	if err = dcp.Verify(); err != nil {
+		t.Errorf("ON should be valid: %v", err)
+	}
+	if dcp.ProxyEnv != "on" {
+		t.Errorf("proxyenv should be normalized, got %q", dcp.ProxyEnv)
+	}
+
+	dcp.Headers = map[string]string{" ": "value"}
+	if err = dcp.Verify(); err == nil {
+		t.Error("blank header name should be rejected")
+	}
 }

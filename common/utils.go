@@ -3,29 +3,28 @@ package common
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
-	"regexp"
 )
 
 const (
-	HEADER_RANGE                  string = "Range"
-	DEFAULT_HEADER_RANGE_TEMPLATE string = "bytes=%d-%d"
-	DEFAULT_HEADER_RANGE          string = "bytes %d-%d"
-	DEFAULT_HEADER_RANGE_STARTID  int    = 0
-	DEFAULT_HEADER_RANGE_ENDID    int    = 3
+	HeaderRange         = "Range"
+	HeaderRangeTemplate = "bytes=%d-%d"
+	DefaultRangeStart   = 0
+	DefaultRangeEnd     = 3
 )
 
-func IsUrl(url string) error {
-	re := regexp.MustCompile("(http|https):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?")
-	if re == nil {
-		return errors.New("MustCompile err")
-	}
-
-	result := re.FindAllStringSubmatch(url, -1)
-	if result == nil {
+func IsUrl(raw string) error {
+	u, err := url.ParseRequestURI(raw)
+	if err != nil {
 		return errors.New("target is invalid")
 	}
-
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return errors.New("target is invalid")
+	}
+	if u.Host == "" {
+		return errors.New("target is invalid")
+	}
 	return nil
 }
 
@@ -42,9 +41,9 @@ func IsExists(path string) (bool, error) {
 }
 
 func GetHeaderRange(startId, endId int) string {
-	return fmt.Sprintf(DEFAULT_HEADER_RANGE_TEMPLATE, startId, endId)
+	return fmt.Sprintf(HeaderRangeTemplate, startId, endId)
 }
 
 func GetDefaultHeaderRange() string {
-	return GetHeaderRange(DEFAULT_HEADER_RANGE_STARTID, DEFAULT_HEADER_RANGE_ENDID)
+	return GetHeaderRange(DefaultRangeStart, DefaultRangeEnd)
 }
